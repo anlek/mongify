@@ -42,6 +42,7 @@ module Mongify
           @config = config
           @translation_file = translation_file
           @parser = parser
+          @connection_errors = []
         end
 
         #Executes the worked based on a given command
@@ -62,11 +63,13 @@ module Mongify
 
           case current_command
           when :translation
-            check_connections
+            check_sql_connection
+            stop_on_failed_connections
             view.output(Mongify::Translation.load(@config.sql_connection).print)
           when :check
             view.output("SQL connection works") if check_sql_connection
             view.output("NoSQL connection works") if check_nosql_connection
+            stop_on_failed_connections
           when :process
             check_connections
             @translation.process(@config.sql_connection, @config.no_sql_connection)
@@ -89,19 +92,40 @@ module Mongify
         private
         #######
 
-        # Checks both sql and no sql connection
+        # Checks both sql and no sql connection and stops the command if either can't be used
         def check_connections
           check_sql_connection && check_nosql_connection
+          stop_on_failed_connections
         end
 
         # Checks sql connection if it's valid and has_connection?
         def check_sql_connection
-          @config.sql_connection.valid? && @config.sql_connection.has_connection?
+          check_connection("SQL", @config.sql_connection)
         end
 
         # Checks no sql connection if it's valid and has_connection?
         def check_nosql_connection
-          @config.no_sql_connection.valid? && @config.no_sql_connection.has_connection?
+          check_connection("NoSQL", @config.no_sql_connection)
+        end
+
+        # Returns true if the connection works, otherwise returns false and keeps the reason for {#stop_on_failed_connections}
+        def check_connection(name, connection)
+          begin
+            reason = if !connection.valid?
+              "its settings are missing or incomplete"
+            elsif !connection.has_connection?
+              "could not reach the database"
+            end
+          rescue ActiveRecord::ActiveRecordError => error
+            reason = error.message
+          end
+          @connection_errors << "#{name} connection failed: #{reason}" if reason
+          reason.nil?
+        end
+
+        # Raises {Mongify::ConnectionFailed} naming every connection that failed its check
+        def stop_on_failed_connections
+          raise ConnectionFailed, @connection_errors.join("\n") unless @connection_errors.empty?
         end
       end
     end

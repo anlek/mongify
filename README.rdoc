@@ -55,6 +55,9 @@ You can check your configuration by running
 
   mongify check database.config
 
+This checks both connections, names each one that fails and why, and exits with a non-zero status unless both work.
+The <tt>process</tt> and <tt>sync</tt> commands run the same checks and stop before writing anything if one fails.
+
 ==== Options
 Currently the only supported option is for the mongodb_connection.
 
@@ -62,7 +65,7 @@ Currently the only supported option is for the mongodb_connection.
     # ...
   end
 
-<em>You can omit the mongodb connection until you're ready to process your translation</em>
+<em>You can omit the mongodb connection until you're ready to process your translation (<tt>mongify check</tt> reports it as failed until then)</em>
 
 
 === Generating or creating a translation

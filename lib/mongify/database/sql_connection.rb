@@ -51,16 +51,19 @@ module Mongify
         false
       end
 
-      # Returns true or false depending if the connction actually talks to the database server.
+      # Returns true if the database can be reached.
+      # Returns false if a sqlite file is missing (sqlite would create an empty one) and raises
+      # an ActiveRecord::ActiveRecordError with the reason if the database server can't be reached.
       def has_connection?
-        setup_connection_adapter
-        connection.send(:connect) if ActiveRecord::Base.connection.respond_to?(:connect)
+        return false if sqlite_file_missing?
+        connection.verify!
         true
       end
 
       # Returns the active_record connection
+      # NOTE: ActiveRecord only connects once the connection is used
       def connection
-        return nil unless has_connection?
+        setup_connection_adapter
         ActiveRecord::Base.connection
       end
 
@@ -124,6 +127,11 @@ module Mongify
       # Used to check if this is a sqlite connection
       def sqlite_adapter?
         @adapter && (@adapter.downcase == 'sqlite' || @adapter.downcase == 'sqlite3')
+      end
+
+      # Used to check if the sqlite database file doesn't exist (file: URIs are left to sqlite)
+      def sqlite_file_missing?
+        sqlite_adapter? && !@database.to_s.start_with?('file:') && !File.exist?(@database.to_s)
       end
     end
   end

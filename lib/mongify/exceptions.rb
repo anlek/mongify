@@ -22,6 +22,8 @@ module Mongify
   class NoSqlConnectionRequired < ConfigurationError; end
   # Raised when a NoSqlConfiguration is invalid?
   class NoSqlConnectionInvalid < ConfigurationError; end
+  # Raised when a connection check fails
+  class ConnectionFailed < MongifyError; end
 
   # Raised when a Mongify::Database::Column is expected but not given
   class DatabaseColumnExpected < ConfigurationError; end
