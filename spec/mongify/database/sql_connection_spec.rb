@@ -77,8 +77,14 @@ describe Mongify::Database::SqlConnection do
 
       it "should fail without creating the file if the database file is missing" do
         missing = "#{@db_path}.missing"
-        Mongify::Database::SqlConnection.new(:adapter => 'sqlite3', :database => missing).should_not have_connection
+        [missing, "file:#{missing}"].each do |database|
+          Mongify::Database::SqlConnection.new(:adapter => 'sqlite3', :database => database).should_not have_connection
+        end
         File.exist?(missing).should be_falsey
+      end
+
+      it "should work with an in-memory database" do
+        Mongify::Database::SqlConnection.new(:adapter => 'sqlite3', :database => ':memory:').should have_connection
       end
 
       it "should work" do
