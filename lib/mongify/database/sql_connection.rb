@@ -132,12 +132,11 @@ module Mongify
 
       # Used to check if a sqlite database can't be opened, read-only so that it isn't created
       def sqlite_database_missing?
-        SQLite3::Database.new(@database.to_s, :readonly => true).close
+        read_only_database = @database.to_s.sub(/([?&]mode=)rwc?\b/, '\1ro')
+        SQLite3::Database.new(read_only_database, :readonly => true).close
         false
       rescue SQLite3::CantOpenException
         true
-      rescue SQLite3::PermissionException
-        false # a file: URI that asks for write access can't be opened read-only
       end
     end
   end
