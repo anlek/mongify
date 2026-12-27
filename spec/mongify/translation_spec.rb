@@ -103,4 +103,56 @@ describe Mongify::Translation do
       lambda { @translation.add_table(@table) }.should change{@translation.tables.count}.by(1)
     end
   end
+
+  context "field_conflicts" do
+    before(:each) do
+      @translation = Mongify::Translation.new
+    end
+
+    it "should name both columns when a rename overwrites another column" do
+      @translation.table("users") do
+        column "surname", :string, :rename_to => "last_name"
+        column "last_name", :string
+      end
+      @translation.field_conflicts.should == ['Table "users": columns "surname" and "last_name" are saved to the same field "last_name", so only one value is kept']
+    end
+
+    it "should skip ignored columns and tables" do
+      @translation.table("users") do
+        column "surname", :string, :rename_to => "last_name"
+        column "last_name", :string, :ignore => true
+      end
+      @translation.table("logs", :ignore => true) do
+        column "message", :string, :rename_to => "body"
+        column "body", :string
+      end
+      @translation.field_conflicts.should be_empty
+    end
+
+    it "should allow the same field name in two tables" do
+      @translation.table("users") { column "full_name", :string, :rename_to => "name" }
+      @translation.table("teams") { column "name", :string }
+      @translation.field_conflicts.should be_empty
+    end
+
+    it "should compare :key columns by the field they are saved to" do
+      @translation.table("users") do
+        column "id", :key
+        column "legacy_id", :integer, :rename_to => "id"
+      end
+      @translation.table("teams") do
+        column "id", :key
+        column "old_id", :integer, :rename_to => "pre_mongified_id"
+      end
+      @translation.field_conflicts.should == ['Table "teams": columns "id" and "old_id" are saved to the same field "pre_mongified_id" (where :key columns are saved), so only one value is kept']
+    end
+
+    it "should only use the last definition of a column" do
+      @translation.table("users") do
+        column "name", :string
+        column "name", :text
+      end
+      @translation.field_conflicts.should be_empty
+    end
+  end
 end

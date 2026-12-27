@@ -125,5 +125,16 @@ module Mongify
       tables.reject{|t| !t.embedded?}
     end
 
+    # Returns a message for every field that would be overwritten because more than one column of a table is saved under it
+    def field_conflicts
+      all_tables.reject(&:ignored?).flat_map do |t|
+        t.conflicting_columns.map do |field, columns|
+          names = columns.map{ |c| %["#{c.sql_name}"] }.to_sentence
+          note = " (where :key columns are saved)" if columns.any?(&:key?)
+          %[Table "#{t.sql_name}": columns #{names} are saved to the same field "#{field}"#{note}, so only one value is kept]
+        end
+      end
+    end
+
   end
 end

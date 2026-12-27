@@ -17,7 +17,8 @@ module Mongify
           },
           :translation => {:commands => ['translation', 'tr'], :description => "Outputs a translation file from a sql connection", :required => [:configuration_file]},
           :process => {:commands => ['process', 'pr'], :description => "Takes a translation and process it to mongodb", :required => [:configuration_file, :translation_file]},
-          :sync => {:commands => ['sync', 'sy'], :description => "Takes a translation and process it to mongodb, only syncs (insert/update) new or updated records based on the updated_at column", :required => [:configuration_file, :translation_file]}
+          :sync => {:commands => ['sync', 'sy'], :description => "Takes a translation and process it to mongodb, only syncs (insert/update) new or updated records based on the updated_at column", :required => [:configuration_file, :translation_file]},
+          :validate => {:commands => ['validate', 'va'], :description => "Checks a translation for columns that overwrite each other, without connecting to a database", :required => [:translation_file]}
         }
 
         # Prints out a nice display of the list of commands
@@ -76,6 +77,13 @@ module Mongify
           when :sync
             check_connections
             @translation.sync(@config.sql_connection, @config.no_sql_connection)
+          when :validate
+            conflicts = @translation.field_conflicts
+            unless conflicts.empty?
+              view.output(conflicts.join("\n"))
+              return view.report_error
+            end
+            view.output("No columns overwrite each other")
           else
             view.output("Unknown action #{@command}\n\n#{@parser}")
             return view.report_error
