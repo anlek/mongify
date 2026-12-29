@@ -41,6 +41,32 @@ describe Mongify::CLI::Command::Worker do
     it "should require config file" do
       lambda { @command = Mongify::CLI::Command::Worker.new('check').execute(@view) }.should raise_error(Mongify::ConfigurationFileNotFound)
     end
+
+    context "with a failing connection" do
+      before(:each) do
+        @command = Mongify::CLI::Command::Worker.new('check', @config)
+      end
+
+      it "should name the sql connection and still check the noSql connection" do
+        @sql_connection.stub(:has_connection?).and_raise(ActiveRecord::ConnectionNotEstablished, "Connection refused")
+        @view.should_receive(:output).once.with("NoSQL connection works")
+        @view.should_receive(:report_success).never
+        lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, "SQL connection failed: Connection refused")
+      end
+
+      it "should name the noSql connection" do
+        @no_sql_connection.stub(:has_connection?).and_return(false)
+        @view.should_receive(:output).once.with("SQL connection works")
+        @view.should_receive(:report_success).never
+        lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, "NoSQL connection failed: could not reach the database")
+      end
+
+      it "should name both connections" do
+        @sql_connection.stub(:has_connection?).and_return(false)
+        @no_sql_connection.stub(:valid?).and_return(false)
+        lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, "SQL connection failed: could not reach the database\nNoSQL connection failed: its settings are missing or incomplete")
+      end
+    end
   end
 
   context "non-existing command" do
@@ -71,6 +97,18 @@ describe Mongify::CLI::Command::Worker do
 
     it "should check sql connection" do
       @command.should_receive(:check_sql_connection).and_return(true)
+      @command.execute(@view)
+    end
+
+    it "should stop if the sql connection fails" do
+      @sql_connection.stub(:has_connection?).and_return(false)
+      Mongify::Translation.should_receive(:load).never
+      lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, /\ASQL connection failed/)
+    end
+
+    it "should not need a noSql connection" do
+      @no_sql_connection.stub(:valid?).and_return(false)
+      @view.should_receive(:report_success)
       @command.execute(@view)
     end
 
@@ -137,6 +175,27 @@ describe Mongify::CLI::Command::Worker do
     it "should call sync on translation" do
       Mongify::Translation.should_receive(:parse).and_return(double(:sync => true))
       @command.execute(@view)
+    end
+  end
+
+  %w(process sync).each do |command|
+    context "#{command} command with a failing connection" do
+      before(:each) do
+        @translation = double('translation')
+        @translation.should_receive(command).never
+        Mongify::Translation.stub(:parse).and_return(@translation)
+        @command = Mongify::CLI::Command::Worker.new(command, @config, @translation_file)
+      end
+
+      it "should not start if the sql connection fails" do
+        @sql_connection.stub(:has_connection?).and_return(false)
+        lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, /\ASQL connection failed/)
+      end
+
+      it "should not start if the noSql connection fails" do
+        @no_sql_connection.stub(:has_connection?).and_return(false)
+        lambda { @command.execute(@view) }.should raise_error(Mongify::ConnectionFailed, /\ANoSQL connection failed/)
+      end
     end
   end
 
