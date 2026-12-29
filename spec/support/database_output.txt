@@ -1,17 +1,8 @@
-table "users" do
+table "coaches" do
 	column "id", :key, :as => :integer
+	column "team_id", :integer, :references => "teams"
 	column "first_name", :string
 	column "last_name", :string
-	column "created_at", :datetime
-	column "updated_at", :datetime
-end
-
-table "posts" do
-	column "id", :key, :as => :integer
-	column "title", :string
-	column "owner_id", :integer, :references => "owners"
-	column "body", :text
-	column "published_at", :datetime
 	column "created_at", :datetime
 	column "updated_at", :datetime
 end
@@ -21,14 +12,6 @@ table "comments" do
 	column "body", :text
 	column "post_id", :integer, :references => "posts"
 	column "user_id", :integer, :references => "users"
-	column "created_at", :datetime
-	column "updated_at", :datetime
-end
-
-table "preferences" do
-	column "id", :key, :as => :string
-	column "user_id", :integer, :references => "users"
-	column "notify_by_email", :boolean
 	column "created_at", :datetime
 	column "updated_at", :datetime
 end
@@ -43,6 +26,24 @@ table "notes" do
 	column "updated_at", :datetime
 end
 
+table "posts" do
+	column "id", :key, :as => :integer
+	column "title", :string
+	column "owner_id", :integer, :references => "owners"
+	column "body", :text
+	column "published_at", :datetime
+	column "created_at", :datetime
+	column "updated_at", :datetime
+end
+
+table "preferences" do
+	column "id", :key, :as => :string
+	column "user_id", :integer, :references => "users"
+	column "notify_by_email", :boolean
+	column "created_at", :datetime
+	column "updated_at", :datetime
+end
+
 table "teams" do
 	column "id", :key, :as => :integer
 	column "name", :string
@@ -51,9 +52,8 @@ table "teams" do
 	column "updated_at", :datetime
 end
 
-table "coaches" do
+table "users" do
 	column "id", :key, :as => :integer
-	column "team_id", :integer, :references => "teams"
 	column "first_name", :string
 	column "last_name", :string
 	column "created_at", :datetime

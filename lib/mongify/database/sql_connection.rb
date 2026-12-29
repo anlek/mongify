@@ -68,10 +68,11 @@ module Mongify
         ActiveRecord::Base.connection
       end
 
-      # Returns all the tables in the database server
+      # Returns all the tables in the database server, sorted by name
+      # (the order ActiveRecord returns them in depends on the database)
       def tables
         return nil unless has_connection?
-        self.connection.tables
+        self.connection.tables.sort
       end
 
       # Returns all the columns for a given table
