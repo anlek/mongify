@@ -95,7 +95,7 @@ The DSL uses `instance_eval` to parse translation files. Tables can be:
 
 ## Dependencies
 
-- ActiveRecord 6.0.x for SQL database connectivity
+- ActiveRecord 8.1+ (< 9.0) for SQL database connectivity
 - mongo/bson 1.12.5 for MongoDB connectivity
 - RSpec 2.x for unit tests
 - Cucumber for integration tests
