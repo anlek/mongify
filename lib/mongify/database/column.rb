@@ -121,12 +121,13 @@ module Mongify
       #   @column.translate("Smith") # => {"last_name" => "Smith"}
       def translate(value)
         return {} if ignored?
-        case type
-          when :key
-            {"pre_mongified_id" => type_cast(value)}
-          else
-            {"#{self.name}" => type_cast(value)}
-        end
+        {field_name => type_cast(value)}
+      end
+
+      # Returns the name of the field {#translate} saves the value under
+      # (:key columns are always saved as pre_mongified_id)
+      def field_name
+        key? ? "pre_mongified_id" : name.to_s
       end
 
       # Returns a string representation of the column as it would show in a translation file.

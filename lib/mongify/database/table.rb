@@ -124,6 +124,13 @@ module Mongify
         @columns.find{ |c| c.type == :key }
       end
 
+      # Returns a hash of field name => columns, for every field that more than one column is saved under.
+      # Ignored columns don't count, and if a column is defined twice only the last definition is used (see {#find_column}).
+      def conflicting_columns
+        saved_columns = @column_lookup.values.map{ |index| @columns[index] }.reject(&:ignored?)
+        saved_columns.group_by(&:field_name).select{ |_, columns| columns.size > 1 }
+      end
+
       # Returns a translated row
       # Takes in a hash of values
       def translate(row, parent=nil)

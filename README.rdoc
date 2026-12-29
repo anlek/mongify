@@ -126,6 +126,14 @@ Save the file as <tt>"translation_file.rb"</tt> and run the command:
 
   mongify process database.config translation_file.rb
 
+==== Checking a translation
+If two columns of a table end up with the same field name, for example after a <tt>:rename_to</tt>, one value silently overwrites the other.
+You can look for this before you process a translation by running
+
+  mongify validate translation_file.rb
+
+It names the columns involved and exits with a non-zero status if it finds any. It only reads the translation file: it doesn't connect to a database, and <tt>process</tt> and <tt>sync</tt> don't run it for you.
+
 === Commands
 
   Usage: mongify command database_config [database_translation.rb]
@@ -135,6 +143,7 @@ Save the file as <tt>"translation_file.rb"</tt> and run the command:
     "process" or "pr"         >> Takes a translation and process it to mongodb [configuration_file, translation_file]
     "sync" or "sy"            >> Takes a translation and process it to mongodb, only syncs (insert/update) new or updated records based on the updated_at column [configuration_file, translation_file]
     "translation" or "tr"     >> Outputs a translation file from a sql connection [configuration_file]
+    "validate" or "va"        >> Checks a translation for columns that overwrite each other, without connecting to a database [translation_file]
 
   Examples:
 
@@ -143,6 +152,7 @@ Save the file as <tt>"translation_file.rb"</tt> and run the command:
     mongify check database.config
     mongify process database.config database_translation.rb
     mongify sync database.config database_translation.rb
+    mongify validate database_translation.rb
 
   Common options:
       -h, --help                       Show this message

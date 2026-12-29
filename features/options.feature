@@ -26,6 +26,7 @@ Feature: Mongify can be controlled using command-line options
       "process" or "pr"         >> Takes a translation and process it to mongodb [configuration_file, translation_file]
       "sync" or "sy"            >> Takes a translation and process it to mongodb, only syncs (insert/update) new or updated records based on the updated_at column [configuration_file, translation_file]
       "translation" or "tr"     >> Outputs a translation file from a sql connection [configuration_file]
+      "validate" or "va"        >> Checks a translation for columns that overwrite each other, without connecting to a database [translation_file]
 
       Examples:
 
@@ -33,6 +34,7 @@ Feature: Mongify can be controlled using command-line options
       mongify translation datbase.config > database_translation.rb
       mongify process database.config database_translation.rb
       mongify sync database.config database_translation.rb
+      mongify validate database_translation.rb
 
       See http://github.com/anlek/mongify for more details
 

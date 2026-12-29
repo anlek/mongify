@@ -29,6 +29,7 @@ Examples:
 #{progname} translation datbase.config > database_translation.rb
 #{progname} process database.config database_translation.rb
 #{progname} sync database.config database_translation.rb
+#{progname} validate database_translation.rb
 
 See http://github.com/anlek/mongify for more details
 
@@ -65,7 +66,8 @@ EOB
 
       # Returns the translation_file or nil
       def translation_file(argv=@argv)
-        argv[2] if argv.length >= 3 and File.exist?(argv[2]) and !File.directory?(argv[2])
+        index = config_required? ? 2 : 1
+        argv[index] if argv.length > index and File.exist?(argv[index]) and !File.directory?(argv[index])
       end
 
       # Returns action (command) user is calling or ''
@@ -75,7 +77,13 @@ EOB
 
       # Returns the config file
       def config_file(argv=@argv)
-        @config_file ||= Configuration.parse(argv[1]) if argv.length >= 2 and File.exist?(argv[1]) and !File.directory?(argv[1])
+        @config_file ||= Configuration.parse(argv[1]) if config_required? and argv.length >= 2 and File.exist?(argv[1]) and !File.directory?(argv[1])
+      end
+
+      # Returns false if the command only takes a translation file
+      def config_required?
+        _, command_options = Command::Worker.find_command(action)
+        command_options.nil? || command_options[:required].include?(:configuration_file)
       end
 
       # option parser, ensuring parse_options is only called once

@@ -39,6 +39,12 @@ describe Mongify::CLI::Options do
       @options = Mongify::CLI::Options.new(['check', config_file])
       @options.send(:translation_file).should be_nil
     end
+
+    it "should come right after a command that needs no config file" do
+      @options = Mongify::CLI::Options.new(['validate', translation_file])
+      @options.send(:translation_file).should == translation_file
+      @options.send(:config_file).should be_nil
+    end
   end
 
 

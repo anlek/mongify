@@ -178,6 +178,31 @@ describe Mongify::CLI::Command::Worker do
     end
   end
 
+  context "validate command" do
+    before(:each) do
+      @translation = Mongify::Translation.new
+      Mongify::Translation.stub(:parse).and_return(@translation)
+      @command = Mongify::CLI::Command::Worker.new('validate', nil, @translation_file)
+    end
+
+    it "should report success without a config file if there are no conflicts" do
+      @view.should_receive(:report_success)
+      @command.execute(@view)
+    end
+
+    it "should output the conflicts and report an error" do
+      @translation.stub(:field_conflicts).and_return(["first conflict", "second conflict"])
+      @view.should_receive(:output).with("first conflict\nsecond conflict")
+      @view.should_receive(:report_error)
+      @view.should_receive(:report_success).never
+      @command.execute(@view)
+    end
+
+    it "should require translation file" do
+      lambda { Mongify::CLI::Command::Worker.new('validate').execute(@view) }.should raise_error(Mongify::TranslationFileNotFound)
+    end
+  end
+
   %w(process sync).each do |command|
     context "#{command} command with a failing connection" do
       before(:each) do
