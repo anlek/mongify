@@ -282,7 +282,7 @@ More documentation can be found at {Mongify::Database::Column}
 
 == Notes
 
-Mongify requires Ruby 2.5 or higher.
+Mongify requires Ruby 3.2 or higher.
 
 If you have any issues, please feel free to report them here: {issue tracker}[https://github.com/anlek/mongify/issues]
 

@@ -1,10 +1,13 @@
 # Mongify ChangeLog
 
-## Unreleased
+## 1.5.0 / 30 Dec 2026
 * **BREAKING**: Ruby 3.2+ now required (was 3.1+)
 * Fixed dependency security vulnerabilities:
   - Require ActiveRecord and ActiveSupport >= 8.1.4.1, < 9.0 (CVE-2026-126080)
   - Update the sqlite3 development dependency to >= 2.10.2 (CVE-2026-128084)
+* Added `mongify validate` to find columns in a translation file that would overwrite each other
+* `check`, `process`, `sync` and `translation` now name the connection that failed and exit with status 1 when a database is unreachable
+* Checking a missing SQLite database no longer creates an empty one
 * `mongify translation` now lists tables in alphabetical order on every database
 
 ## 1.4.2 / 18 Aug 2026
