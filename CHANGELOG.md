@@ -11,6 +11,7 @@
 * `check`, `process` and `sync` now name the connection that failed and exit with status 1 when a database is unreachable; `translation` does the same for the SQL database, the only one it uses
 * Checking a missing SQLite database no longer creates an empty one
 * `mongify translation` now lists tables in alphabetical order on every database
+* Added upper version limits for the highline (< 4.0) and abbrev (< 1.0) dependencies, and the MIT license to the gem metadata
 
 ## 1.4.2 / 18 Aug 2026
 * **BREAKING**: Ruby 3.1+ now required (was 3.0+)
