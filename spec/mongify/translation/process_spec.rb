@@ -210,15 +210,39 @@ describe Mongify::Translation::Process do
       it "should work correctly" do
         @no_sql_connection.should_receive(:select_rows).and_return([{'_id' => 100, 'user_id' => 1}, {'_id'=> 101, 'user_id' => 2}])
         @no_sql_connection.stub(:get_id_using_pre_mongified_id).twice.and_return(500)
-        @table.should_receive(:reference_columns).twice.and_return([double(:name => 'user_id', :references=>'users')])
+        @table.should_receive(:reference_columns).at_least(:once).and_return([double(:name => 'user_id', :references=>'users')])
         @no_sql_connection.should_receive(:update).twice
         @translation.send(:update_reference_ids)
       end
       it "should only update when new_id is present" do
         @no_sql_connection.should_receive(:select_rows).and_return([{'_id' => 100, 'user_id' => 1}, {'_id'=> 101, 'user_id' => 2}])
         @no_sql_connection.stub(:get_id_using_pre_mongified_id).twice.and_return(nil)
-        @table.should_receive(:reference_columns).twice.and_return([double(:name => 'user_id', :references=>'users')])
+        @table.should_receive(:reference_columns).at_least(:once).and_return([double(:name => 'user_id', :references=>'users')])
         @no_sql_connection.should_receive(:update).never
+        @translation.send(:update_reference_ids)
+      end
+      it "should skip reading back tables without reference columns while still updating referencing tables" do
+        standalone_table = Mongify::Database::Table.new('users') do
+          column 'id', :key
+          column 'first_name', :string
+        end
+        referencing_table = Mongify::Database::Table.new('posts') do
+          column 'id', :key
+          column 'title', :string
+          column 'owner_id', :integer, :references => :users, :rename_to => 'user_id'
+        end
+        @translation.stub(:tables).and_return([standalone_table, referencing_table])
+
+        @no_sql_connection.should_not_receive(:select_rows).with('users')
+        @no_sql_connection.should_receive(:select_rows).with('posts').once.and_return([
+          {'_id' => 100, 'user_id' => 1},
+          {'_id' => 101, 'user_id' => 2}
+        ])
+        @no_sql_connection.should_receive(:get_id_using_pre_mongified_id).with('users', 1).once.and_return(500)
+        @no_sql_connection.should_receive(:get_id_using_pre_mongified_id).with('users', 2).once.and_return(501)
+        @no_sql_connection.should_receive(:update).with('posts', 100, {'$set' => {'user_id' => 500}}).once
+        @no_sql_connection.should_receive(:update).with('posts', 101, {'$set' => {'user_id' => 501}}).once
+
         @translation.send(:update_reference_ids)
       end
     end
